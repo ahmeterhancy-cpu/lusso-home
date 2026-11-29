@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProductImage extends Model
 {
+    use \App\Concerns\RegistersMedia;
+
+    protected array $mediaAttributes = ['path'];
+
     protected $guarded = [];
 
     public function product(): \Illuminate\Database\Eloquent\Relations\BelongsTo

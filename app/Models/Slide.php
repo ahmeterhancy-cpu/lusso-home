@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Slide extends Model
 {
+    use \App\Concerns\RegistersMedia;
+
+    protected array $mediaAttributes = ['image'];
+
     use \App\Concerns\LogsActivity;
 
     protected $guarded = [];
