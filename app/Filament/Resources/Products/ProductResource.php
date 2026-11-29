@@ -105,10 +105,10 @@ class ProductResource extends Resource
                     ]),
             ]),
             Section::make('Görseller')->key('gorseller')->columnSpan(2)->headerActions([self::pickFromLibraryAction()])->schema([
-                Repeater::make('images')->relationship()->label('')->orderColumn('sort')->reorderable()
+                Repeater::make('images')->relationship()->hiddenLabel()->orderColumn('sort')->reorderable()
                     ->grid(4)->addActionLabel('Görsel ekle')
                     ->schema([
-                        FileUpload::make('path')->label('')->image()->disk('medya')->directory('urunler')
+                        FileUpload::make('path')->hiddenLabel()->image()->disk('medya')->directory('urunler')
                             ->imageEditor()->maxSize(8192)->required(),
                     ])
                     ->helperText('İlk görsel kapak, ikincisi kartın üzerine gelince görünen görseldir.'),
