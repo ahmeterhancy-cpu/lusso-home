@@ -140,7 +140,7 @@
         <ul class="pd-perks">
             <li>{{ icon('truck') }}<span><strong>{{ setting('free_shipping_min', 5000) }} TL</strong> ve üzeri siparişlerde kargo ücretsiz</span></li>
             <li>{{ icon('shield') }}<span>Kartla, havale ile ya da kapıda ödeme</span></li>
-            <li>{{ icon('pin') }}<span>Girne ve İskele mağazalarımızda yakından görebilirsiniz</span></li>
+            <li>{{ icon('pin') }}<span>Girne, Merit ve İskele mağazalarımızda yakından görebilirsiniz</span></li>
         </ul>
 
         <div class="pd-acc">
