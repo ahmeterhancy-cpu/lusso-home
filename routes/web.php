@@ -71,3 +71,6 @@ Route::get('/admin/siparis/{order}/yazdir', function (\App\Models\Order $order) 
 
 // İçerik sayfaları (hakkimizda, uyelik, teslimat-kargo …) — en sonda kalmalı.
 Route::get('/{slug}', [PageController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('page');
+
+// Panel: "Ortamdan seç" penceresinin görsel araması (oturum + yetki denetimi denetleyicide).
+Route::get('/admin-api/ortam', \App\Http\Controllers\Admin\MediaSearchController::class)->middleware('throttle:120,1')->name('admin.media.search');

@@ -10,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
+    use \App\Concerns\RegistersMedia;
+
+    protected array $mediaAttributes = ['image'];
+
     use \App\Concerns\LogsActivity;
 
     protected $guarded = [];

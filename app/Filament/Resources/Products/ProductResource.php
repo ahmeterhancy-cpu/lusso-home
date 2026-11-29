@@ -104,7 +104,7 @@ class ProductResource extends Resource
                         TextInput::make('slug')->label('URL adı')->required(),
                     ]),
             ]),
-            Section::make('Görseller')->columnSpan(2)->schema([
+            Section::make('Görseller')->key('gorseller')->columnSpan(2)->headerActions([self::pickFromLibraryAction()])->schema([
                 Repeater::make('images')->relationship()->label('')->orderColumn('sort')->reorderable()
                     ->grid(4)->addActionLabel('Görsel ekle')
                     ->schema([
@@ -115,6 +115,28 @@ class ProductResource extends Resource
             ]),
             \App\Filament\Support\SeoFields::section(),
         ])->columns(3);
+    }
+
+    /** "Ortamdan seç": kütüphaneden seçilen görselleri ürünün görsel listesinin sonuna ekler. */
+    public static function pickFromLibraryAction(): Action
+    {
+        return Action::make('pickFromLibrary')->label('Ortamdan seç')->icon('heroicon-o-photo')->color('gray')
+            ->modalHeading('Ortamdan görsel seç')->modalWidth('5xl')->modalSubmitActionLabel('Seçilenleri ekle')
+            ->schema([\App\Filament\Forms\MediaPicker::make('paths')->hiddenLabel()])
+            ->action(function (array $data, \Filament\Schemas\Components\Utilities\Get $get, \Filament\Schemas\Components\Utilities\Set $set) {
+                $items = (array) ($get('images') ?? []);
+                $existing = collect($items)->map(fn ($i) => is_array($i['path'] ?? null) ? reset($i['path']) : ($i['path'] ?? null))->filter()->all();
+                $added = 0;
+                foreach ((array) ($data['paths'] ?? []) as $path) {
+                    if (in_array($path, $existing, true)) {
+                        continue;
+                    }
+                    $items[(string) Str::uuid()] = ['path' => [(string) Str::uuid() => $path]];
+                    $added++;
+                }
+                $set('images', $items);
+                Notification::make()->success()->title($added ? "$added görsel eklendi — kaydetmeyi unutmayın" : 'Seçilen görseller zaten ekli')->send();
+            });
     }
 
     public static function table(Table $table): Table
