@@ -42,8 +42,7 @@ class ManageMediaItems extends ManageRecords
                         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel', 'text/csv',
                         'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
                     ->storeFileNamesIn('names')
-                    ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => (Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'dosya')
-                        .'-'.Str::lower(Str::random(5)).'.'.strtolower($file->getClientOriginalExtension()))
+                    ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => \App\Support\UploadName::keep($file, 'ortam/'.now()->format('Y/m')))
                     ->required()
                     ->helperText('Görsel, PDF, Excel, Word veya video; dosya başına en fazla 20 MB, tek seferde 50 dosya.'),
             ])

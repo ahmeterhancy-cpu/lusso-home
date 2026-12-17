@@ -104,14 +104,15 @@ class ProductResource extends Resource
                         TextInput::make('slug')->label('URL adı')->required(),
                     ]),
             ]),
-            Section::make('Görseller')->key('gorseller')->columnSpan(2)->headerActions([self::pickFromLibraryAction()])->schema([
+            Section::make('Görseller')->key('gorseller')->columnSpan(2)->headerActions([self::uploadManyAction(), self::pickFromLibraryAction()])->schema([
                 Repeater::make('images')->relationship()->hiddenLabel()->orderColumn('sort')->reorderable()
-                    ->grid(4)->addActionLabel('Görsel ekle')
+                    ->grid(4)->addActionLabel('Tek görsel ekle')
                     ->schema([
                         FileUpload::make('path')->hiddenLabel()->image()->disk('medya')->directory('urunler')
+                            ->getUploadedFileNameForStorageUsing(fn (\Livewire\Features\SupportFileUploads\TemporaryUploadedFile $file) => \App\Support\UploadName::keep($file, 'urunler'))
                             ->imageEditor()->maxSize(8192)->required(),
                     ])
-                    ->helperText('İlk görsel kapak, ikincisi kartın üzerine gelince görünen görseldir.'),
+                    ->helperText('İlk görsel kapak, ikincisi kartın üzerine gelince görünen görseldir. Birden çok fotoğraf için sağ üstteki "Toplu yükle"yi kullanın; dosyalar kendi adlarıyla kaydedilir.'),
             ]),
             \App\Filament\Support\SeoFields::section(),
         ])->columns(3);
@@ -123,20 +124,40 @@ class ProductResource extends Resource
         return Action::make('pickFromLibrary')->label('Ortamdan seç')->icon('heroicon-o-photo')->color('gray')
             ->modalHeading('Ortamdan görsel seç')->modalWidth('5xl')->modalSubmitActionLabel('Seçilenleri ekle')
             ->schema([\App\Filament\Forms\MediaPicker::make('paths')->hiddenLabel()])
-            ->action(function (array $data, \Filament\Schemas\Components\Utilities\Get $get, \Filament\Schemas\Components\Utilities\Set $set) {
-                $items = (array) ($get('images') ?? []);
-                $existing = collect($items)->map(fn ($i) => is_array($i['path'] ?? null) ? reset($i['path']) : ($i['path'] ?? null))->filter()->all();
-                $added = 0;
-                foreach ((array) ($data['paths'] ?? []) as $path) {
-                    if (in_array($path, $existing, true)) {
-                        continue;
-                    }
-                    $items[(string) Str::uuid()] = ['path' => [(string) Str::uuid() => $path]];
-                    $added++;
-                }
-                $set('images', $items);
-                Notification::make()->success()->title($added ? "$added görsel eklendi — kaydetmeyi unutmayın" : 'Seçilen görseller zaten ekli')->send();
-            });
+            ->action(fn (array $data, \Filament\Schemas\Components\Utilities\Get $get, \Filament\Schemas\Components\Utilities\Set $set) => self::appendImages((array) ($data['paths'] ?? []), $get, $set));
+    }
+
+    /** "Toplu yükle": bilgisayardan tek seferde birden çok fotoğraf; özgün dosya adları korunur. */
+    public static function uploadManyAction(): Action
+    {
+        return Action::make('uploadMany')->label('Toplu yükle')->icon('heroicon-o-arrow-up-tray')->color('gray')
+            ->modalHeading('Fotoğrafları yükle')->modalWidth('3xl')->modalSubmitActionLabel('Ürüne ekle')
+            ->schema([
+                FileUpload::make('files')->hiddenLabel()->multiple()->image()->disk('medya')->directory('urunler')
+                    ->reorderable()->appendFiles()->maxFiles(30)->maxSize(8192)->panelLayout('grid')
+                    ->getUploadedFileNameForStorageUsing(fn (\Livewire\Features\SupportFileUploads\TemporaryUploadedFile $file) => \App\Support\UploadName::keep($file, 'urunler'))
+                    ->required()
+                    ->helperText('Birden çok fotoğrafı birlikte seçin veya sürükleyip bırakın (en fazla 30). Sıralamayı burada sürükleyerek değiştirebilirsiniz; dosyalar kendi adlarıyla kaydedilir.'),
+            ])
+            ->action(fn (array $data, \Filament\Schemas\Components\Utilities\Get $get, \Filament\Schemas\Components\Utilities\Set $set) => self::appendImages(array_values((array) ($data['files'] ?? [])), $get, $set));
+    }
+
+    /** Verilen dosya yollarını ürünün görsel listesinin sonuna ekler (zaten ekli olanları atlar). */
+    private static function appendImages(array $paths, \Filament\Schemas\Components\Utilities\Get $get, \Filament\Schemas\Components\Utilities\Set $set): void
+    {
+        $items = (array) ($get('images') ?? []);
+        $existing = collect($items)->map(fn ($i) => is_array($i['path'] ?? null) ? reset($i['path']) : ($i['path'] ?? null))->filter()->all();
+        $added = 0;
+        foreach ($paths as $path) {
+            if (! is_string($path) || $path === '' || in_array($path, $existing, true)) {
+                continue;
+            }
+            $items[(string) Str::uuid()] = ['path' => [(string) Str::uuid() => $path]];
+            $existing[] = $path;
+            $added++;
+        }
+        $set('images', $items);
+        Notification::make()->success()->title($added ? "$added görsel eklendi — kaydetmeyi unutmayın" : 'Seçilen görseller zaten ekli')->send();
     }
 
     public static function table(Table $table): Table

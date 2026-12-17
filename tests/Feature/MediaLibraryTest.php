@@ -116,6 +116,32 @@ class MediaLibraryTest extends TestCase
         $this->assertSame(['urunler/eski.jpg', 'ortam/yeni-2.jpg', 'ortam/yeni-1.jpg'], $p->images()->pluck('path')->all());
     }
 
+    public function test_bulk_upload_adds_many_photos_with_original_names(): void
+    {
+        $this->image('urunler/Kırmızı Vazo.jpg'); // aynı adda dosya zaten var → üstüne yazılmaz
+        $p = Product::create(['name' => 'Vazo', 'slug' => 'vazo', 'price' => 10, 'is_active' => true]);
+
+        \Livewire\Livewire::actingAs($this->admin)
+            ->test(\App\Filament\Resources\Products\Pages\EditProduct::class, ['record' => $p->getRouteKey()])
+            ->callAction(\Filament\Actions\Testing\TestAction::make('uploadMany')->schemaComponent('gorseller'), data: ['files' => [
+                UploadedFile::fake()->image('Kırmızı Vazo.jpg', 40, 40),
+                UploadedFile::fake()->image('IMG_2041.JPG', 40, 40),
+                UploadedFile::fake()->image('yan#görünüş?.png', 40, 40),
+            ]])
+            ->assertHasNoActionErrors()
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $paths = $p->images()->pluck('path')->all();
+        $this->assertSame(['urunler/Kırmızı Vazo-1.jpg', 'urunler/IMG_2041.jpg', 'urunler/yan görünüş.png'], $paths);
+        foreach ($paths as $path) {
+            Storage::disk('medya')->assertExists($path);
+            $this->assertNotNull(MediaItem::where('path', $path)->first(), "Ortam'da yok: $path");
+        }
+        // Adres boşluk ve Türkçe harfleri kodlar.
+        $this->assertStringEndsWith('/medya/urunler/K%C4%B1rm%C4%B1z%C4%B1%20Vazo-1.jpg', media_url($paths[0]));
+    }
+
     public function test_library_page_loads_for_catalog_editor_not_for_order_staff(): void
     {
         $this->image('urunler/a.jpg');
@@ -130,7 +156,7 @@ class MediaLibraryTest extends TestCase
             ->assertHasNoActionErrors();
         $m = MediaItem::where('folder', 'ortam')->first();
         $this->assertNotNull($m);
-        $this->assertStringStartsWith('ortam/'.now()->format('Y/m').'/salon-vazosu-', $m->path);
+        $this->assertSame('ortam/'.now()->format('Y/m').'/Salon Vazosu.jpg', $m->path);
         $this->assertSame('Salon Vazosu.jpg', $m->name);
         Storage::disk('medya')->assertExists($m->path);
         $this->actingAs(User::factory()->create(['is_admin' => true, 'role' => 'catalog']))->get('/admin/ortam')->assertOk();

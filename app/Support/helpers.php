@@ -13,7 +13,10 @@ if (! function_exists('media_url')) {
             return $path;
         }
 
-        return asset('medya/'.ltrim($path, '/'));
+        // Özgün adıyla yüklenen dosyalarda boşluk/Türkçe harf olabilir: her parçayı adrese uygun kodla.
+        $encoded = implode('/', array_map('rawurlencode', explode('/', ltrim($path, '/'))));
+
+        return asset('medya/'.$encoded);
     }
 }
 
