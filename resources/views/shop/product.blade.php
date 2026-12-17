@@ -33,7 +33,6 @@
     $inList = in_array($product->id, $wishlistIds, true);
     $badge = $product->in_stock ? ($product->campaign()['badge'] ?? null) : null;
     $description = trim((string) ($product->description ?: $product->short_description));
-    $lowStock = $product->in_stock && $product->stock_qty !== null && $product->stock_qty > 0 && $product->stock_qty <= 3;
 @endphp
 
 @section('page_title')
@@ -105,10 +104,9 @@
             </div>
         @endif
 
-        <p @class(['pd-stock', 'out' => ! $product->in_stock, 'low' => $lowStock])>
+        <p @class(['pd-stock', 'out' => ! $product->in_stock])>
             <i></i>
             @if (! $product->in_stock) Stokta yok
-            @elseif ($lowStock) Son {{ $product->stock_qty }} ürün
             @else Stokta, hemen gönderime hazır
             @endif
         </p>
